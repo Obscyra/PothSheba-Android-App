@@ -99,6 +99,7 @@ fun MyReportsScreen(
                             MyReportsFilter.PENDING -> strings.pending
                             MyReportsFilter.IN_REVIEW -> strings.inReview
                             MyReportsFilter.RESOLVED -> strings.resolved
+                            MyReportsFilter.REJECTED -> strings.rejected
                         }
                         FilterChip(
                             selected = uiState.selectedFilter == filter,

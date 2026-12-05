@@ -20,7 +20,8 @@ enum class MyReportsFilter(val label: String, val status: ReportStatus?) {
     ALL("All", null),
     PENDING("Pending", ReportStatus.PENDING),
     IN_REVIEW("In Review", ReportStatus.IN_REVIEW),
-    RESOLVED("Resolved", ReportStatus.RESOLVED)
+    RESOLVED("Resolved", ReportStatus.RESOLVED),
+    REJECTED("Rejected", ReportStatus.REJECTED)
 }
 
 data class MyReportsUiState(

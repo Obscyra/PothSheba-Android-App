@@ -171,6 +171,8 @@ fun SubmitReportScreen(
     }
 
     LaunchedEffect(Unit) {
+        // Never replace a pin the user (or GPS) already set.
+        if (!uiState.isGpsFallback) return@LaunchedEffect
         if (hasLocationPermission()) {
             onDetectLocation(true)
         } else {
@@ -278,7 +280,7 @@ fun SubmitReportScreen(
                         }
                     }
 
-                    val previewModel: Any? = uiState.compressedBase64 ?: uiState.selectedImageUri
+                    val previewModel: Any? = uiState.selectedImageUri ?: uiState.compressedBase64
                     if (previewModel != null) {
                         Box(
                             modifier = Modifier
@@ -400,6 +402,7 @@ fun SubmitReportScreen(
                                         cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                                     }
                                 },
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(54.dp),

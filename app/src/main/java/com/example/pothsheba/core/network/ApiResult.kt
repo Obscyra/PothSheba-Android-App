@@ -8,6 +8,7 @@ import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
+import kotlin.coroutines.cancellation.CancellationException
 
 sealed class ApiResult<out T> {
     data class Success<T>(val data: T) : ApiResult<T>()
@@ -47,6 +48,8 @@ object ApiResponseHandler {
                     fieldErrors = parsed?.fieldErrors ?: emptyMap()
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: SocketTimeoutException) {
             ApiResult.Error("Server timed out or is waking up. Please try again.")
         } catch (e: UnknownHostException) {

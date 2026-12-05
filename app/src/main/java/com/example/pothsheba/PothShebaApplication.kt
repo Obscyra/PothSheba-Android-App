@@ -1,6 +1,7 @@
 package com.example.pothsheba
 
 import android.app.Application
+import android.net.Uri
 import android.util.Base64
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -11,7 +12,6 @@ import coil.fetch.Fetcher
 import coil.fetch.SourceResult
 import coil.memory.MemoryCache
 import coil.request.Options
-import com.example.pothsheba.core.map.MapPreloadManager
 import com.example.pothsheba.core.network.NetworkModule
 import com.example.pothsheba.core.network.PothShebaApi
 import com.example.pothsheba.core.storage.SessionManager
@@ -36,7 +36,6 @@ class AppContainer(application: Application) {
     )
     val reportRepository = ReportRepository(api, sessionManager)
     val areaAlertRepository = AreaAlertRepository(api)
-    val mapPreloadManager = MapPreloadManager(application, sessionManager)
 }
 
 class PothShebaApplication : Application(), ImageLoaderFactory {
@@ -48,7 +47,6 @@ class PothShebaApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         configureOsmdroid(this)
         container = AppContainer(this)
-        container.mapPreloadManager.preloadIfEnabled()
     }
 
     override fun newImageLoader(): ImageLoader {
@@ -100,10 +98,12 @@ private class Base64DataUriFetcher(
         )
     }
 
-    class Factory(private val context: android.content.Context) : Fetcher.Factory<String> {
-        override fun create(data: String, options: Options, imageLoader: ImageLoader): Fetcher? {
-            return if (data.startsWith("data:image/", ignoreCase = true)) {
-                Base64DataUriFetcher(context, data)
+    // Coil maps String models to Uri before choosing a fetcher.
+    class Factory(private val context: android.content.Context) : Fetcher.Factory<Uri> {
+        override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
+            val text = data.toString()
+            return if (text.startsWith("data:image/", ignoreCase = true)) {
+                Base64DataUriFetcher(context, text)
             } else {
                 null
             }

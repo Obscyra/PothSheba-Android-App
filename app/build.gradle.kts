@@ -21,9 +21,11 @@ android {
 
     buildTypes {
         release {
+            // Prototype: debug key so the optimized build installs directly.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Partial R8 crashed at startup; leave it off for the prototype.
+                enable = false
             }
         }
     }

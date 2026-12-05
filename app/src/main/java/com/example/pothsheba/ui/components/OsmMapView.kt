@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.view.MotionEvent
+import android.view.ViewGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,20 +106,6 @@ fun configureOsmdroid(context: Context) {
         cacheMapTileCount = 24
         tileDownloadThreads = 4
         tileDownloadMaxQueueSize = 40
-    }
-}
-
-fun getSavedMapStorageBytes(context: Context): Long {
-    val tilesDir = File(context.filesDir, "osmdroid/tiles")
-    if (!tilesDir.exists()) return 0L
-    return tilesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-}
-
-fun clearSavedMapData(context: Context) {
-    val tilesDir = File(context.filesDir, "osmdroid/tiles")
-    runCatching {
-        tilesDir.deleteRecursively()
-        tilesDir.mkdirs()
     }
 }
 
@@ -612,6 +599,20 @@ fun OsmPinPickerMap(
     }
 }
 
+fun createCommunityMapView(context: Context): MapView {
+    Configuration.getInstance().userAgentValue = OSM_USER_AGENT
+    return MapView(context).apply {
+        // The shell owns this view across tab switches and detaches it itself.
+        setDestroyMode(false)
+        setTileSource(TileSourceFactory.MAPNIK)
+        setMultiTouchControls(true)
+        zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+        isTilesScaledToDpi = true
+        minZoomLevel = 4.0
+        maxZoomLevel = 19.0
+    }
+}
+
 @Composable
 fun OsmCommunityMap(
     reports: List<ReportDto>,
@@ -624,7 +625,8 @@ fun OsmCommunityMap(
     onViewportChanged: (Double, Double, Double) -> Unit = { _, _, _ -> },
     onMarkerClick: (ReportDto) -> Unit,
     onMapTap: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    retainedMapView: MapView? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -635,18 +637,18 @@ fun OsmCommunityMap(
 
     val darkFilter = remember { createDarkMapColorFilter() }
 
-    val mapView = remember {
-        Configuration.getInstance().userAgentValue = OSM_USER_AGENT
-        MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
-            setMultiTouchControls(true)
-            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            isTilesScaledToDpi = true
-            minZoomLevel = 4.0
-            maxZoomLevel = 19.0
-            this.controller.setZoom(zoomLevel)
-            this.controller.setCenter(GeoPoint(centerLat, centerLng))
+    val ownMapView = remember(retainedMapView) {
+        retainedMapView ?: createCommunityMapView(context)
+    }
+    val mapView = ownMapView
+    remember(mapView) {
+        // Position only a map that has not been shown yet; a retained map keeps where the user left it.
+        if (mapView.tag == null) {
+            mapView.controller.setZoom(zoomLevel)
+            mapView.controller.setCenter(GeoPoint(centerLat, centerLng))
         }
+        // Marker listeners belong to the previous composition, so rebuild them.
+        mapView.tag = null
     }
 
     // Debounced viewport callback so panning never triggers per-frame Compose recomposition
@@ -741,14 +743,21 @@ fun OsmCommunityMap(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            mapView.onResume()
+        }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onDetach()
+            mapView.onPause()
+            if (retainedMapView == null) mapView.onDetach()
         }
     }
 
     AndroidView(
-        factory = { mapView },
+        factory = {
+            (mapView.parent as? ViewGroup)?.removeView(mapView)
+            mapView
+        },
         modifier = modifier,
         update = { view ->
             applyMapTheme(

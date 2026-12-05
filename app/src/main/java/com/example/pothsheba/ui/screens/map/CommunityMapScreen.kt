@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -78,7 +79,8 @@ fun CommunityMapScreen(
     onViewportChanged: (Double, Double, Double) -> Unit,
     onRefresh: () -> Unit,
     onLocateUser: (Boolean, (Double, Double) -> Unit) -> Unit,
-    onViewDetails: (Int) -> Unit
+    onViewDetails: (Int) -> Unit,
+    mapView: org.osmdroid.views.MapView? = null
 ) {
     val colors = PothShebaTheme.colors
     val strings = PothShebaTheme.strings
@@ -119,8 +121,9 @@ fun CommunityMapScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
         OsmCommunityMap(
+            retainedMapView = mapView,
             reports = uiState.filteredReports,
             centerLat = uiState.viewportLat,
             centerLng = uiState.viewportLng,

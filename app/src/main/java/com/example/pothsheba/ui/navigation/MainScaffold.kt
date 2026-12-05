@@ -1,6 +1,5 @@
 package com.example.pothsheba.ui.navigation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -24,6 +23,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,17 +48,22 @@ enum class MainTab(
 
 @Composable
 fun MainScaffold(
-    selectedTab: MainTab,
+    selectedTab: MainTab?,
     onSelectTab: (MainTab) -> Unit,
     onReportFabClick: () -> Unit,
-    content: @Composable () -> Unit
+    content: @Composable (tabModifier: Modifier) -> Unit
 ) {
     val colors = PothShebaTheme.colors
     val strings = PothShebaTheme.strings
 
+    // Kept so a tab fading out does not jump when the bar is hidden.
+    var barPadding by remember { mutableStateOf(0.dp) }
+
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = colors.canvasBackground,
         floatingActionButton = {
+            if (selectedTab != null) {
             ExtendedFloatingActionButton(
                 onClick = onReportFabClick,
                 icon = {
@@ -77,8 +86,10 @@ fun MainScaffold(
                     pressedElevation = 4.dp
                 )
             )
+            }
         },
         bottomBar = {
+            if (selectedTab != null) {
             Surface(
                 color = colors.surfaceCard,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -125,15 +136,16 @@ fun MainScaffold(
                     }
                 }
             }
+            }
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
+        val bottom = innerPadding.calculateBottomPadding()
+        SideEffect { if (selectedTab != null) barPadding = bottom }
+        content(
+            Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(bottom = innerPadding.calculateBottomPadding())
-        ) {
-            content()
-        }
+                .padding(bottom = barPadding)
+        )
     }
 }

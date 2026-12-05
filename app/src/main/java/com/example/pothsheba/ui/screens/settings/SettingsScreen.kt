@@ -71,7 +71,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.pothsheba.BuildConfig
-import com.example.pothsheba.core.map.MapPreloadState
 import com.example.pothsheba.core.storage.AppLanguage
 import com.example.pothsheba.core.storage.ThemeMode
 import com.example.pothsheba.data.model.UserDto
@@ -92,17 +91,11 @@ fun SettingsScreen(
     currentServerUrl: String,
     serverStatus: ServerConnectionStatus,
     isLoggedIn: Boolean,
-    mapPreloadEnabled: Boolean,
-    mapPreloadState: MapPreloadState,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSaveServerUrl: (String) -> Unit,
     onResetServerUrl: () -> Unit,
     onTestConnection: () -> Unit,
-    onToggleMapPreload: (Boolean) -> Unit,
-    onPreloadMapNow: () -> Unit,
-    onRefreshMapStorage: () -> Unit,
-    onClearMapCache: suspend () -> Unit,
     onLogout: (() -> Unit)?,
     onBack: () -> Unit
 ) {
@@ -113,10 +106,6 @@ fun SettingsScreen(
 
     var showServerDialog by remember { mutableStateOf(false) }
     var serverDraft by remember(currentServerUrl) { mutableStateOf(currentServerUrl) }
-
-    LaunchedEffect(Unit) {
-        onRefreshMapStorage()
-    }
 
     Scaffold(
         containerColor = colors.canvasBackground,
@@ -498,6 +487,7 @@ fun SettingsScreen(
                     ) {
                         FilledTonalButton(
                             onClick = onTestConnection,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp),
@@ -536,197 +526,6 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(strings.applyUrl, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-
-            // 5. Map & Storage (Preload & Save Offline Map)
-            SectionHeader(title = strings.mapAndStorageSection)
-            CivicCard {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(colors.accentContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.OfflinePin,
-                                    contentDescription = null,
-                                    tint = colors.onAccentContainer,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = strings.mapPreloadTitle,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = colors.textPrimary
-                                )
-                                Text(
-                                    text = strings.mapPreloadSubtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Switch(
-                            checked = mapPreloadEnabled,
-                            onCheckedChange = onToggleMapPreload,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = colors.accentPrimary,
-                                uncheckedThumbColor = colors.textSecondary,
-                                uncheckedTrackColor = colors.surfaceBlock
-                            )
-                        )
-                    }
-
-                    if (mapPreloadState.isPreloading) {
-                        Surface(
-                            color = colors.accentContainer,
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = strings.preloadingProgress(
-                                        mapPreloadState.completedTiles,
-                                        mapPreloadState.totalTiles
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onAccentContainer
-                                )
-                                val progress = if (mapPreloadState.totalTiles > 0) {
-                                    mapPreloadState.completedTiles.toFloat() / mapPreloadState.totalTiles.toFloat()
-                                } else {
-                                    0f
-                                }
-                                LinearProgressIndicator(
-                                    progress = { progress.coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(RoundedCornerShape(4.dp)),
-                                    color = colors.accentPrimary,
-                                    trackColor = colors.surfaceCard.copy(alpha = 0.5f)
-                                )
-                            }
-                        }
-                    } else if (mapPreloadState.isSavedReady) {
-                        Surface(
-                            color = colors.surfaceSubtle,
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = colors.accentPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = strings.mapDataSavedReady,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textPrimary
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = strings.cacheSizeSubtitle(formatBytes(mapPreloadState.savedBytes)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        FilledTonalButton(
-                            onClick = onPreloadMapNow,
-                            enabled = !mapPreloadState.isPreloading,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = colors.accentContainer,
-                                contentColor = colors.onAccentContainer
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CloudDownload,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (mapPreloadState.isPreloading) strings.preloadingMapLabel else strings.preloadMapNow,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        FilledTonalButton(
-                            onClick = {
-                                scope.launch {
-                                    onClearMapCache()
-                                    snackbarHostState.showSnackbar(strings.mapCacheCleared)
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = colors.surfaceSubtle,
-                                contentColor = colors.textPrimary
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = strings.clearMapCacheTitle,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
                 }
@@ -914,10 +713,3 @@ private fun ThemeOptionPill(
     }
 }
 
-private fun formatBytes(bytes: Long): String {
-    if (bytes <= 0L) return "0 KB"
-    val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.US, "%.0f KB", kb)
-    val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
-}

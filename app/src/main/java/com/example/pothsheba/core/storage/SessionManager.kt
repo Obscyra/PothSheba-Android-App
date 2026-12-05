@@ -52,7 +52,6 @@ class SessionManager(
         private val KEY_BASE_URL = stringPreferencesKey("server_base_url")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_APP_LANGUAGE = stringPreferencesKey("app_language")
-        private val KEY_MAP_PRELOAD_ENABLED = booleanPreferencesKey("map_preload_enabled")
         private const val MAP_REPORTS_CACHE_FILE = "cached_map_reports.json"
     }
 
@@ -81,10 +80,6 @@ class SessionManager(
         AppLanguage.fromCode(prefs[KEY_APP_LANGUAGE])
     }
 
-    val mapPreloadEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
-        prefs[KEY_MAP_PRELOAD_ENABLED] ?: true
-    }
-
     suspend fun initialize() {
         val prefs = context.dataStore.data.first()
         currentToken = prefs[KEY_TOKEN]
@@ -93,17 +88,6 @@ class SessionManager(
             ApiConfig.updateBaseUrl(savedUrl)
         } else {
             ApiConfig.updateBaseUrl(ApiConfig.DEFAULT_BASE_URL)
-        }
-    }
-
-    suspend fun isMapPreloadEnabled(): Boolean {
-        val prefs = context.dataStore.data.first()
-        return prefs[KEY_MAP_PRELOAD_ENABLED] ?: true
-    }
-
-    suspend fun saveMapPreloadEnabled(enabled: Boolean) {
-        context.dataStore.edit { prefs ->
-            prefs[KEY_MAP_PRELOAD_ENABLED] = enabled
         }
     }
 

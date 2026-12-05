@@ -523,7 +523,10 @@ fun ReportCard(
                     StatusBadge(status = report.currentStatus)
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Surface(
+                    modifier = Modifier.weight(1f, fill = false),
                     color = colors.surfaceSubtle,
                     shape = RoundedCornerShape(10.dp)
                 ) {
@@ -616,7 +619,7 @@ fun CompactWeatherStrip(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "${weather.temperatureC.toInt()}°C • $conditionText",
+                        text = if (weather.source == "fallback") strings.dhakaRoadWeather else "${weather.temperatureC.toInt()}°C • $conditionText",
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary,
                         maxLines = 1,
@@ -692,6 +695,7 @@ fun WeatherAdvisoryCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            if (weather.source != "fallback") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -759,6 +763,7 @@ fun WeatherAdvisoryCard(
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
+            }
             }
 
             Surface(
