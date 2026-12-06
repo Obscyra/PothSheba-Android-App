@@ -210,7 +210,8 @@ class SubmitReportViewModel(
                             aiPreview = null,
                             aiDraftText = null,
                             aiDeclinedMessage = declinedMsg,
-                            aiErrorMessage = null
+                            aiErrorMessage = null,
+                            description = if (state.hasUserEditedDescription) state.description else ""
                         )
                     }
                     return
@@ -303,9 +304,25 @@ class SubmitReportViewModel(
             return
         }
 
+        val hadPendingAnalysis = state.isAnalyzingAi
+        if (hadPendingAnalysis) {
+            aiAnalysisJob?.cancel()
+        }
+        val verifiedAnalysisToken = if (!hadPendingAnalysis) {
+            state.aiPreview?.analysisToken
+        } else {
+            null
+        }
+
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isSubmitting = true, submitError = null, fieldErrors = emptyMap())
+                it.copy(
+                    isSubmitting = true,
+                    isAnalyzingAi = false,
+                    aiPreview = if (hadPendingAnalysis) null else it.aiPreview,
+                    submitError = null,
+                    fieldErrors = emptyMap()
+                )
             }
 
             val request = CreateReportRequest(
@@ -317,7 +334,8 @@ class SubmitReportViewModel(
                 category = "auto",
                 severity = "auto",
                 mediaType = "image",
-                imageBase64 = state.compressedBase64!!
+                imageBase64 = state.compressedBase64!!,
+                analysisToken = verifiedAnalysisToken
             )
 
             when (val res = reportRepository.createReport(request)) {

@@ -301,7 +301,8 @@ data class CreateReportRequest(
     val category: String? = "auto",
     val severity: String? = "auto",
     val mediaType: String = "image",
-    val imageBase64: String
+    val imageBase64: String,
+    val analysisToken: String? = null
 )
 
 data class CreateReportResponse(
@@ -325,7 +326,8 @@ data class AnalyzeImageResponse(
     val confidence: Double = 0.0,
     val reasoning: String = "",
     val mode: String? = null,
-    val model: String? = null
+    val model: String? = null,
+    val analysisToken: String? = null
 )
 
 data class WeatherDto(

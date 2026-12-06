@@ -867,6 +867,7 @@ fun SubmitReportScreen(
     }
 
     if (uiState.isSubmitting) {
+        val hasPrecomputedAi = uiState.aiPreview != null && !uiState.isAnalyzingAi
         Dialog(
             onDismissRequest = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
@@ -882,12 +883,12 @@ fun SubmitReportScreen(
                 ) {
                     CircularProgressIndicator(color = colors.accentPrimary)
                     Text(
-                        text = strings.analyzingRoadEvidence,
+                        text = if (hasPrecomputedAi) strings.submittingReportTitle else strings.analyzingRoadEvidence,
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary
                     )
                     Text(
-                        text = strings.analyzingSubtitle,
+                        text = if (hasPrecomputedAi) strings.submittingReportSubtitle else strings.analyzingSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center
