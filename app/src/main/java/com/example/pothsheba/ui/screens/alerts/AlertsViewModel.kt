@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.pothsheba.core.config.ApiConfig
 import com.example.pothsheba.core.network.ApiResult
+import com.example.pothsheba.core.storage.SessionManager
 import com.example.pothsheba.data.model.AlertDto
 import com.example.pothsheba.data.model.AlertType
 import com.example.pothsheba.data.model.WeatherDto
@@ -39,7 +40,8 @@ data class AlertsUiState(
 }
 
 class AlertsViewModel(
-    private val areaAlertRepository: AreaAlertRepository
+    private val areaAlertRepository: AreaAlertRepository,
+    private val sessionManager: SessionManager? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AlertsUiState())
@@ -48,11 +50,31 @@ class AlertsViewModel(
     private var loadJob: Job? = null
 
     init {
-        loadAlerts()
+        initializeWithCache()
         viewModelScope.launch {
             ApiConfig.baseUrlVersion.drop(1).collect {
                 loadAlerts(isRefresh = true)
             }
+        }
+    }
+
+    private fun initializeWithCache() {
+        viewModelScope.launch {
+            val cached = sessionManager?.loadCachedAlerts()
+            if (cached != null) {
+                _uiState.update { state ->
+                    if (state.alerts.isEmpty() && state.weather == null) {
+                        state.copy(
+                            isLoading = false,
+                            alerts = cached.alerts,
+                            weather = cached.weather
+                        )
+                    } else {
+                        state
+                    }
+                }
+            }
+            loadAlerts()
         }
     }
 
@@ -68,6 +90,7 @@ class AlertsViewModel(
             }
             when (val res = areaAlertRepository.getAlertsAndWeather()) {
                 is ApiResult.Success -> {
+                    sessionManager?.saveCachedAlerts(res.data)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -83,7 +106,7 @@ class AlertsViewModel(
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
-                            errorMessage = res.message
+                            errorMessage = if (it.alerts.isEmpty() && it.weather == null) res.message else null
                         )
                     }
                 }
@@ -96,11 +119,12 @@ class AlertsViewModel(
     }
 
     class Factory(
-        private val areaAlertRepository: AreaAlertRepository
+        private val areaAlertRepository: AreaAlertRepository,
+        private val sessionManager: SessionManager? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return AlertsViewModel(areaAlertRepository) as T
+            return AlertsViewModel(areaAlertRepository, sessionManager) as T
         }
     }
 }

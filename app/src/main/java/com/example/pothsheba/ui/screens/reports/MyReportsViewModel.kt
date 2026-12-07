@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.pothsheba.core.config.ApiConfig
 import com.example.pothsheba.core.network.ApiResult
+import com.example.pothsheba.core.storage.SessionManager
 import com.example.pothsheba.data.model.ReportDto
 import com.example.pothsheba.data.model.ReportStatus
 import com.example.pothsheba.data.repository.ReportRepository
@@ -38,7 +39,8 @@ data class MyReportsUiState(
 }
 
 class MyReportsViewModel(
-    private val reportRepository: ReportRepository
+    private val reportRepository: ReportRepository,
+    private val sessionManager: SessionManager? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MyReportsUiState())
@@ -47,11 +49,27 @@ class MyReportsViewModel(
     private var loadJob: Job? = null
 
     init {
-        loadMyReports()
+        initializeWithCache()
         viewModelScope.launch {
             ApiConfig.baseUrlVersion.drop(1).collect {
                 loadMyReports(isRefresh = true)
             }
+        }
+    }
+
+    private fun initializeWithCache() {
+        viewModelScope.launch {
+            val cached = sessionManager?.loadCachedMyReports().orEmpty()
+            if (cached.isNotEmpty()) {
+                _uiState.update { state ->
+                    if (state.reports.isEmpty()) {
+                        state.copy(isLoading = false, reports = cached)
+                    } else {
+                        state
+                    }
+                }
+            }
+            loadMyReports()
         }
     }
 
@@ -67,6 +85,7 @@ class MyReportsViewModel(
             }
             when (val res = reportRepository.getReports(mine = true)) {
                 is ApiResult.Success -> {
+                    sessionManager?.saveCachedMyReports(res.data.reports)
                     _uiState.update {
                         it.copy(
                             isLoading = false,
@@ -81,7 +100,7 @@ class MyReportsViewModel(
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
-                            errorMessage = res.message
+                            errorMessage = if (it.reports.isEmpty()) res.message else null
                         )
                     }
                 }
@@ -94,11 +113,12 @@ class MyReportsViewModel(
     }
 
     class Factory(
-        private val reportRepository: ReportRepository
+        private val reportRepository: ReportRepository,
+        private val sessionManager: SessionManager? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return MyReportsViewModel(reportRepository) as T
+            return MyReportsViewModel(reportRepository, sessionManager) as T
         }
     }
 }

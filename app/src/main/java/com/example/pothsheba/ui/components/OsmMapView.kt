@@ -103,9 +103,9 @@ fun configureOsmdroid(context: Context) {
         tileFileSystemCacheMaxBytes = 300L * 1024L * 1024L
         tileFileSystemCacheTrimBytes = 250L * 1024L * 1024L
         expirationOverrideDuration = MAP_TILE_EXPIRATION_MS
-        cacheMapTileCount = 24
-        tileDownloadThreads = 4
-        tileDownloadMaxQueueSize = 40
+        cacheMapTileCount = 36
+        tileDownloadThreads = 2
+        tileDownloadMaxQueueSize = 24
     }
 }
 

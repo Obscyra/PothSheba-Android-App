@@ -1,9 +1,13 @@
 package com.example.pothsheba.core.network
 
+import com.example.pothsheba.BuildConfig
 import com.example.pothsheba.core.config.ApiConfig
 import com.example.pothsheba.core.storage.SessionManager
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import okhttp3.Cache
+import okhttp3.CacheControl
+import okhttp3.ConnectionPool
 import okhttp3.ConnectionSpec
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -13,6 +17,7 @@ import okhttp3.Response
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.io.File
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -34,7 +39,13 @@ object NetworkModule {
         ipv4 + other
     }
 
-    fun createOkHttpClient(sessionManager: SessionManager): OkHttpClient {
+    private val sharedConnectionPool = ConnectionPool(5, 3, TimeUnit.MINUTES)
+
+    fun createOkHttpClient(
+        sessionManager: SessionManager,
+        cacheDir: File? = null,
+        isNetworkAvailable: () -> Boolean = { true }
+    ): OkHttpClient {
         val baseUrlInterceptor = Interceptor { chain ->
             val original = chain.request()
             val targetBase = ApiConfig.currentBaseUrl.toHttpUrlOrNull()
@@ -79,6 +90,21 @@ object NetworkModule {
             chain.proceed(newRequest)
         }
 
+        // Serve cached GET responses when offline
+        val offlineCacheInterceptor = Interceptor { chain ->
+            var request = chain.request()
+            if (request.method.equals("GET", ignoreCase = true) && !isNetworkAvailable()) {
+                val staleOnlyCache = CacheControl.Builder()
+                    .onlyIfCached()
+                    .maxStale(1, TimeUnit.DAYS)
+                    .build()
+                request = request.newBuilder()
+                    .cacheControl(staleOnlyCache)
+                    .build()
+            }
+            chain.proceed(request)
+        }
+
         // Retry idempotent GET/HEAD/OPTIONS calls on transient network drops or Vercel/DB cold starts
         val transientRetryInterceptor = Interceptor { chain ->
             val request = chain.request()
@@ -110,14 +136,17 @@ object NetworkModule {
                     response.close()
                 } catch (e: IOException) {
                     lastException = e
-                    if (attempt == maxRetries) {
+                    if (chain.call().isCanceled() || attempt == maxRetries) {
                         throw e
                     }
                 }
 
                 attempt++
+                if (chain.call().isCanceled()) {
+                    throw lastException ?: IOException("Request canceled.")
+                }
                 try {
-                    Thread.sleep(250L * attempt)
+                    Thread.sleep(350L * attempt)
                 } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
                     break
@@ -128,11 +157,16 @@ object NetworkModule {
         }
 
         val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BASIC
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
         }
 
-        return OkHttpClient.Builder()
+        val builder = OkHttpClient.Builder()
             .dns(ipv4FirstDns)
+            .connectionPool(sharedConnectionPool)
             .retryOnConnectionFailure(true)
             .connectionSpecs(
                 listOf(
@@ -147,9 +181,15 @@ object NetworkModule {
             .pingInterval(20, TimeUnit.SECONDS)
             .addInterceptor(baseUrlInterceptor)
             .addInterceptor(authInterceptor)
+            .addInterceptor(offlineCacheInterceptor)
             .addInterceptor(transientRetryInterceptor)
             .addInterceptor(loggingInterceptor)
-            .build()
+
+        if (cacheDir != null) {
+            builder.cache(Cache(File(cacheDir, "http_api_cache"), 10L * 1024L * 1024L))
+        }
+
+        return builder.build()
     }
 
     /**
@@ -177,6 +217,7 @@ object NetworkModule {
 
         return OkHttpClient.Builder()
             .dns(ipv4FirstDns)
+            .connectionPool(sharedConnectionPool)
             .retryOnConnectionFailure(true)
             .connectionSpecs(
                 listOf(

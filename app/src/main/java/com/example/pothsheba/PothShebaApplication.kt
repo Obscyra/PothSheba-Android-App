@@ -1,6 +1,9 @@
 package com.example.pothsheba
 
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Base64
 import coil.ImageLoader
@@ -23,7 +26,27 @@ import okio.Buffer
 
 class AppContainer(application: Application) {
     val sessionManager = SessionManager(application, NetworkModule.gson)
-    val okHttpClient = NetworkModule.createOkHttpClient(sessionManager)
+    private val connectivityManager =
+        application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    private val isNetworkAvailable: () -> Boolean = {
+        val cm = connectivityManager
+        if (cm == null) {
+            true
+        } else {
+            val network = cm.activeNetwork
+            val caps = network?.let { cm.getNetworkCapabilities(it) }
+            caps != null && (
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                )
+        }
+    }
+    val okHttpClient = NetworkModule.createOkHttpClient(
+        sessionManager = sessionManager,
+        cacheDir = application.cacheDir,
+        isNetworkAvailable = isNetworkAvailable
+    )
     val imageOkHttpClient = NetworkModule.createImageOkHttpClient(sessionManager)
     val api: PothShebaApi = NetworkModule.createApi(okHttpClient)
     val authRepository = AuthRepository(
@@ -52,6 +75,8 @@ class PothShebaApplication : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
             .okHttpClient(container.imageOkHttpClient)
+            .allowRgb565(true)
+            .respectCacheHeaders(false)
             .memoryCache {
                 MemoryCache.Builder(this)
                     .maxSizePercent(0.20)

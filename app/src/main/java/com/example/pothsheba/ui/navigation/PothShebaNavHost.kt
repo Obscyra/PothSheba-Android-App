@@ -225,7 +225,11 @@ fun PothShebaNavHost(container: AppContainer) {
                     }
                 }
                 composable(MainTab.MY_REPORTS.route) { entry ->
-                    val viewModel = sessionViewModel<MyReportsViewModel>(nav, entry, MyReportsViewModel.Factory(container.reportRepository))
+                    val viewModel = sessionViewModel<MyReportsViewModel>(
+                        nav,
+                        entry,
+                        MyReportsViewModel.Factory(container.reportRepository, container.sessionManager)
+                    )
                     val state by viewModel.uiState.collectAsStateWithLifecycle()
                     Box(tabModifier) {
                         MyReportsScreen(
@@ -237,7 +241,11 @@ fun PothShebaNavHost(container: AppContainer) {
                     }
                 }
                 composable(MainTab.ALERTS.route) { entry ->
-                    val viewModel = sessionViewModel<AlertsViewModel>(nav, entry, AlertsViewModel.Factory(container.areaAlertRepository))
+                    val viewModel = sessionViewModel<AlertsViewModel>(
+                        nav,
+                        entry,
+                        AlertsViewModel.Factory(container.areaAlertRepository, container.sessionManager)
+                    )
                     val state by viewModel.uiState.collectAsStateWithLifecycle()
                     Box(tabModifier) {
                         AlertsScreen(
@@ -258,7 +266,11 @@ fun PothShebaNavHost(container: AppContainer) {
                     val submitState by submitViewModel.uiState.collectAsStateWithLifecycle()
                     val homeViewModel = sessionViewModel<HomeViewModel>(nav, entry, container.homeFactory())
                     val mapViewModel = sessionViewModel<MapViewModel>(nav, entry, container.mapFactory())
-                    val myReportsViewModel = sessionViewModel<MyReportsViewModel>(nav, entry, MyReportsViewModel.Factory(container.reportRepository))
+                    val myReportsViewModel = sessionViewModel<MyReportsViewModel>(
+                        nav,
+                        entry,
+                        MyReportsViewModel.Factory(container.reportRepository, container.sessionManager)
+                    )
 
                     LaunchedEffect(submitState.confirmation) {
                         if (submitState.confirmation != null) {

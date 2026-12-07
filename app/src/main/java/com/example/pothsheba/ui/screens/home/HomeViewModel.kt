@@ -49,11 +49,38 @@ class HomeViewModel(
     private var loadJob: Job? = null
 
     init {
-        loadDashboard()
+        initializeWithCache()
         viewModelScope.launch {
             ApiConfig.baseUrlVersion.drop(1).collect {
                 loadDashboard(isRefresh = true)
             }
+        }
+    }
+
+    private fun initializeWithCache() {
+        viewModelScope.launch {
+            val cachedReports = sessionManager.loadCachedHomeReports()
+            val cachedWeather = sessionManager.loadCachedAlerts()?.weather
+            val currentUserId = sessionManager.userFlow.firstOrNull()?.id
+            if (cachedReports.isNotEmpty() || cachedWeather != null) {
+                val myCached = currentUserId?.let { uid ->
+                    cachedReports.filter { it.reporterUserId == uid }
+                }
+                val counts = myCached?.let(::computeActivityCounts)
+                _uiState.update { state ->
+                    if (state.communityReports.isEmpty()) {
+                        state.copy(
+                            isLoading = false,
+                            weather = cachedWeather ?: state.weather,
+                            activityCounts = counts ?: state.activityCounts,
+                            communityReports = cachedReports.take(15)
+                        )
+                    } else {
+                        state
+                    }
+                }
+            }
+            loadDashboard()
         }
     }
 
@@ -83,6 +110,12 @@ class HomeViewModel(
             val myReportsRes = myReportsDeferred?.await()
 
             val weather = (alertsRes as? ApiResult.Success)?.data?.weather
+            if (alertsRes is ApiResult.Success) {
+                sessionManager.saveCachedAlerts(alertsRes.data)
+            }
+            if (communityRes is ApiResult.Success) {
+                sessionManager.saveCachedHomeReports(communityRes.data.reports)
+            }
 
             val myReports: List<ReportDto>? = when {
                 myReportsRes is ApiResult.Success -> myReportsRes.data.reports
@@ -92,14 +125,7 @@ class HomeViewModel(
                 else -> null
             }
 
-            val counts = myReports?.let { list ->
-                MyActivityCounts(
-                    total = list.size,
-                    pending = list.count { it.currentStatus == ReportStatus.PENDING },
-                    inReview = list.count { it.currentStatus == ReportStatus.IN_REVIEW },
-                    resolved = list.count { it.currentStatus == ReportStatus.RESOLVED }
-                )
-            }
+            val counts = myReports?.let(::computeActivityCounts)
 
             val communityReports = when (communityRes) {
                 is ApiResult.Success -> communityRes.data.reports.take(15)
@@ -124,6 +150,14 @@ class HomeViewModel(
             }
         }
     }
+
+    private fun computeActivityCounts(reports: List<ReportDto>): MyActivityCounts =
+        MyActivityCounts(
+            total = reports.size,
+            pending = reports.count { it.currentStatus == ReportStatus.PENDING },
+            inReview = reports.count { it.currentStatus == ReportStatus.IN_REVIEW },
+            resolved = reports.count { it.currentStatus == ReportStatus.RESOLVED }
+        )
 
     class Factory(
         private val reportRepository: ReportRepository,

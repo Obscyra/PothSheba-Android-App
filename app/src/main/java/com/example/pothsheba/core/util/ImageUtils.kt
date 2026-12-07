@@ -19,9 +19,9 @@ import java.util.UUID
 
 object ImageUtils {
 
-    private const val MAX_WIDTH_PX = 1024
-    private const val JPEG_QUALITY = 78
-    private const val MAX_PAYLOAD_BYTES = 1_400_000
+    private const val MAX_DIMENSION_PX = 960
+    private const val JPEG_QUALITY = 72
+    private const val MAX_PAYLOAD_BYTES = 380_000
     private const val STALE_CACHE_AGE_MS = 24 * 60 * 60 * 1000L
 
     fun createCameraImageUri(context: Context): Uri {
@@ -75,11 +75,12 @@ object ImageUtils {
                     decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                     val rawWidth = info.size.width
                     val rawHeight = info.size.height
-                    if (rawWidth > MAX_WIDTH_PX && rawHeight > 0) {
-                        val targetHeight = (rawHeight.toFloat() * MAX_WIDTH_PX / rawWidth)
-                            .toInt()
-                            .coerceAtLeast(1)
-                        decoder.setTargetSize(MAX_WIDTH_PX, targetHeight)
+                    val maxDim = maxOf(rawWidth, rawHeight)
+                    if (maxDim > MAX_DIMENSION_PX && rawWidth > 0 && rawHeight > 0) {
+                        val scale = MAX_DIMENSION_PX.toFloat() / maxDim.toFloat()
+                        val targetWidth = (rawWidth * scale).toInt().coerceAtLeast(1)
+                        val targetHeight = (rawHeight * scale).toInt().coerceAtLeast(1)
+                        decoder.setTargetSize(targetWidth, targetHeight)
                     }
                 }
             }.getOrNull()
@@ -109,7 +110,8 @@ object ImageUtils {
         }
 
         var sampleSize = 1
-        while (rawWidth / (sampleSize * 2) >= MAX_WIDTH_PX) {
+        val maxRawDim = maxOf(rawWidth, rawHeight)
+        while (maxRawDim / (sampleSize * 2) >= MAX_DIMENSION_PX) {
             sampleSize *= 2
         }
 
@@ -134,10 +136,12 @@ object ImageUtils {
             sampledBitmap.recycle()
         }
 
-        return if (orientedBitmap.width > MAX_WIDTH_PX) {
-            val scale = MAX_WIDTH_PX.toFloat() / orientedBitmap.width.toFloat()
+        val orientedMaxDim = maxOf(orientedBitmap.width, orientedBitmap.height)
+        return if (orientedMaxDim > MAX_DIMENSION_PX) {
+            val scale = MAX_DIMENSION_PX.toFloat() / orientedMaxDim.toFloat()
+            val targetWidth = (orientedBitmap.width * scale).toInt().coerceAtLeast(1)
             val targetHeight = (orientedBitmap.height * scale).toInt().coerceAtLeast(1)
-            val scaled = Bitmap.createScaledBitmap(orientedBitmap, MAX_WIDTH_PX, targetHeight, true)
+            val scaled = Bitmap.createScaledBitmap(orientedBitmap, targetWidth, targetHeight, true)
             if (scaled !== orientedBitmap) {
                 orientedBitmap.recycle()
             }
@@ -163,12 +167,23 @@ object ImageUtils {
 
     private fun compressBitmapToBase64DataUri(bitmap: Bitmap): String {
         val baos = ByteArrayOutputStream()
+        var workingBitmap = bitmap
         var quality = JPEG_QUALITY
-        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
-        while (baos.size() > MAX_PAYLOAD_BYTES && quality > 45) {
+        workingBitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
+        while (baos.size() > MAX_PAYLOAD_BYTES && quality > 48) {
             baos.reset()
-            quality -= 10
-            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
+            quality -= 8
+            workingBitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
+        }
+        if (baos.size() > MAX_PAYLOAD_BYTES && maxOf(workingBitmap.width, workingBitmap.height) > 640) {
+            val scaledW = (workingBitmap.width * 0.75f).toInt().coerceAtLeast(1)
+            val scaledH = (workingBitmap.height * 0.75f).toInt().coerceAtLeast(1)
+            val downscaled = Bitmap.createScaledBitmap(workingBitmap, scaledW, scaledH, true)
+            baos.reset()
+            downscaled.compress(Bitmap.CompressFormat.JPEG, 64, baos)
+            if (downscaled !== bitmap) {
+                downscaled.recycle()
+            }
         }
         val bytes = baos.toByteArray()
         val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)

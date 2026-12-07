@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.pothsheba.core.config.ApiConfig
+import com.example.pothsheba.data.model.AlertsResponse
 import com.example.pothsheba.data.model.ReportDto
 import com.example.pothsheba.data.model.UserDto
 import com.google.gson.Gson
@@ -53,6 +54,9 @@ class SessionManager(
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_APP_LANGUAGE = stringPreferencesKey("app_language")
         private const val MAP_REPORTS_CACHE_FILE = "cached_map_reports.json"
+        private const val HOME_REPORTS_CACHE_FILE = "cached_home_reports.json"
+        private const val MY_REPORTS_CACHE_FILE = "cached_my_reports.json"
+        private const val ALERTS_CACHE_FILE = "cached_alerts.json"
     }
 
     @Volatile
@@ -91,27 +95,61 @@ class SessionManager(
         }
     }
 
-    suspend fun saveCachedMapReports(reports: List<ReportDto>) = withContext(Dispatchers.IO) {
+    private suspend fun <T> writeJsonCache(fileName: String, value: T) = withContext(Dispatchers.IO) {
         runCatching {
-            val file = File(context.filesDir, MAP_REPORTS_CACHE_FILE)
-            file.writeText(gson.toJson(reports))
+            File(context.filesDir, fileName).writeText(gson.toJson(value))
         }
     }
 
-    suspend fun loadCachedMapReports(): List<ReportDto> = withContext(Dispatchers.IO) {
-        runCatching {
-            val file = File(context.filesDir, MAP_REPORTS_CACHE_FILE)
-            if (!file.exists()) return@runCatching emptyList()
-            val json = file.readText()
-            if (json.isBlank()) return@runCatching emptyList()
-            val listType = object : TypeToken<List<ReportDto>>() {}.type
-            gson.fromJson<List<ReportDto>>(json, listType) ?: emptyList()
-        }.getOrDefault(emptyList())
+    private suspend fun <T> readJsonCache(fileName: String, type: java.lang.reflect.Type): T? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val file = File(context.filesDir, fileName)
+                if (!file.exists()) return@runCatching null
+                val json = file.readText()
+                if (json.isBlank()) return@runCatching null
+                gson.fromJson<T>(json, type)
+            }.getOrNull()
+        }
+
+    suspend fun saveCachedMapReports(reports: List<ReportDto>) =
+        writeJsonCache(MAP_REPORTS_CACHE_FILE, reports)
+
+    suspend fun loadCachedMapReports(): List<ReportDto> {
+        val listType = object : TypeToken<List<ReportDto>>() {}.type
+        return readJsonCache<List<ReportDto>>(MAP_REPORTS_CACHE_FILE, listType) ?: emptyList()
     }
+
+    suspend fun saveCachedHomeReports(reports: List<ReportDto>) =
+        writeJsonCache(HOME_REPORTS_CACHE_FILE, reports)
+
+    suspend fun loadCachedHomeReports(): List<ReportDto> {
+        val listType = object : TypeToken<List<ReportDto>>() {}.type
+        return readJsonCache<List<ReportDto>>(HOME_REPORTS_CACHE_FILE, listType) ?: emptyList()
+    }
+
+    suspend fun saveCachedMyReports(reports: List<ReportDto>) =
+        writeJsonCache(MY_REPORTS_CACHE_FILE, reports)
+
+    suspend fun loadCachedMyReports(): List<ReportDto> {
+        val listType = object : TypeToken<List<ReportDto>>() {}.type
+        return readJsonCache<List<ReportDto>>(MY_REPORTS_CACHE_FILE, listType) ?: emptyList()
+    }
+
+    suspend fun saveCachedAlerts(alerts: AlertsResponse) =
+        writeJsonCache(ALERTS_CACHE_FILE, alerts)
+
+    suspend fun loadCachedAlerts(): AlertsResponse? =
+        readJsonCache(ALERTS_CACHE_FILE, AlertsResponse::class.java)
 
     suspend fun clearCachedMapReports() = withContext(Dispatchers.IO) {
         runCatching {
-            File(context.filesDir, MAP_REPORTS_CACHE_FILE).delete()
+            listOf(
+                MAP_REPORTS_CACHE_FILE,
+                HOME_REPORTS_CACHE_FILE,
+                MY_REPORTS_CACHE_FILE,
+                ALERTS_CACHE_FILE
+            ).forEach { File(context.filesDir, it).delete() }
         }
         Unit
     }
