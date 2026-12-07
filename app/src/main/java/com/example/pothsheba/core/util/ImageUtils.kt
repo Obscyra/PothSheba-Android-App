@@ -19,9 +19,9 @@ import java.util.UUID
 
 object ImageUtils {
 
-    private const val MAX_DIMENSION_PX = 960
-    private const val JPEG_QUALITY = 72
-    private const val MAX_PAYLOAD_BYTES = 380_000
+    private const val MAX_DIMENSION_PX = 1440
+    private const val JPEG_QUALITY = 85
+    private const val MAX_PAYLOAD_BYTES = 1_200_000
     private const val STALE_CACHE_AGE_MS = 24 * 60 * 60 * 1000L
 
     fun createCameraImageUri(context: Context): Uri {
@@ -48,7 +48,7 @@ object ImageUtils {
     }
 
     /**
-     * Reads, EXIF-orients, downscales (max width 1024px), and JPEG-compresses
+     * Reads, EXIF-orients, downscales (max dimension 1440px), and high-quality JPEG-compresses
      * an image URI on Dispatchers.IO, returning a Base64 data URI ready for POST /api/reports.
      */
     suspend fun compressUriToBase64DataUri(
@@ -167,23 +167,12 @@ object ImageUtils {
 
     private fun compressBitmapToBase64DataUri(bitmap: Bitmap): String {
         val baos = ByteArrayOutputStream()
-        var workingBitmap = bitmap
         var quality = JPEG_QUALITY
-        workingBitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
-        while (baos.size() > MAX_PAYLOAD_BYTES && quality > 48) {
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
+        while (baos.size() > MAX_PAYLOAD_BYTES && quality > 65) {
             baos.reset()
-            quality -= 8
-            workingBitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
-        }
-        if (baos.size() > MAX_PAYLOAD_BYTES && maxOf(workingBitmap.width, workingBitmap.height) > 640) {
-            val scaledW = (workingBitmap.width * 0.75f).toInt().coerceAtLeast(1)
-            val scaledH = (workingBitmap.height * 0.75f).toInt().coerceAtLeast(1)
-            val downscaled = Bitmap.createScaledBitmap(workingBitmap, scaledW, scaledH, true)
-            baos.reset()
-            downscaled.compress(Bitmap.CompressFormat.JPEG, 64, baos)
-            if (downscaled !== bitmap) {
-                downscaled.recycle()
-            }
+            quality -= 5
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, baos)
         }
         val bytes = baos.toByteArray()
         val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)

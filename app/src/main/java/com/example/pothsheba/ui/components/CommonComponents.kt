@@ -400,7 +400,6 @@ fun ReportEvidenceImage(
         val request = remember(resolvedModel, context) {
             ImageRequest.Builder(context)
                 .data(resolvedModel)
-                .allowRgb565(true)
                 .crossfade(150)
                 .build()
         }

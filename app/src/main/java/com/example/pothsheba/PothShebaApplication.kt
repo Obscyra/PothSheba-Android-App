@@ -75,7 +75,6 @@ class PothShebaApplication : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
             .okHttpClient(container.imageOkHttpClient)
-            .allowRgb565(true)
             .respectCacheHeaders(false)
             .memoryCache {
                 MemoryCache.Builder(this)
