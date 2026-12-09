@@ -41,6 +41,7 @@ import com.example.pothsheba.AppContainer
 import com.example.pothsheba.core.storage.AppLanguage
 import com.example.pothsheba.core.storage.ThemeMode
 import com.example.pothsheba.ui.components.PothShebaLogoMark
+import com.example.pothsheba.ui.components.PothShebaWordmark
 import com.example.pothsheba.ui.components.createCommunityMapView
 import com.example.pothsheba.ui.screens.alerts.AlertsScreen
 import com.example.pothsheba.ui.screens.alerts.AlertsViewModel
@@ -376,11 +377,7 @@ private fun SplashCheckingView() {
         ) {
             PothShebaLogoMark(size = 140.dp, cornerRadius = 30.dp)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = strings.appName,
-                style = MaterialTheme.typography.headlineLarge,
-                color = colors.textPrimary
-            )
+            PothShebaWordmark()
             Text(
                 text = strings.taglineDhaka,
                 style = MaterialTheme.typography.bodyMedium,

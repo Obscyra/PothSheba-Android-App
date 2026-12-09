@@ -961,7 +961,7 @@ private fun SubmissionConfirmationScreen(
                         text = confirmation.trackingCode,
                         style = MaterialTheme.typography.headlineMedium,
                         fontFamily = FontFamily.Monospace,
-                        color = Color(0xFF34D399)
+                        color = Color(0xFF9DB4FF)
                     )
                 }
             }

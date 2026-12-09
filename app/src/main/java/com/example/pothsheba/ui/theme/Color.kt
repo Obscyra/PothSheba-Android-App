@@ -3,12 +3,12 @@ package com.example.pothsheba.ui.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// Civic Slate & Emerald Material 3 Tonal Block System (Borderless)
+// Civic Slate & Brand Blue Material 3 Tonal Block System (Borderless)
 val CivicNavy = Color(0xFF0F172A)
-val CivicSlateEmerald = Color(0xFF0A362A)
-val SignalEmerald = Color(0xFF059669)
-val SignalEmeraldDark = Color(0xFF047857)
-val SignalEmeraldContainer = Color(0xFFC6F6DF)
+val BrandBlueDeep = Color(0xFF142766)
+val BrandBlue = Color(0xFF2F54EB)
+val BrandBlueDark = Color(0xFF2442C4)
+val BrandBlueContainer = Color(0xFFDCE4FF)
 
 val CanvasBackground = Color(0xFFEAF0F6)
 val SurfaceWhite = Color(0xFFFFFFFF)
@@ -88,9 +88,9 @@ val LightPothShebaColors = PothShebaColors(
     textPrimary = TextPrimary,
     textSecondary = TextSecondary,
     textMuted = TextMuted,
-    accentPrimary = SignalEmerald,
-    accentContainer = SignalEmeraldContainer,
-    onAccentContainer = CivicSlateEmerald,
+    accentPrimary = BrandBlue,
+    accentContainer = BrandBlueContainer,
+    onAccentContainer = BrandBlueDeep,
     headerAccent = CivicNavy,
     severityLow = SeverityLow,
     severityLowContainer = SeverityLowContainer,
@@ -114,16 +114,16 @@ val LightPothShebaColors = PothShebaColors(
 
 val DarkPothShebaColors = PothShebaColors(
     isDark = true,
-    canvasBackground = Color(0xFF070B14),
-    surfaceCard = Color(0xFF131D31),
-    surfaceBlock = Color(0xFF1B2842),
-    surfaceSubtle = Color(0xFF1F2E4A),
+    canvasBackground = Color(0xFF0B1433),
+    surfaceCard = Color(0xFF16224A),
+    surfaceBlock = Color(0xFF1F2E5E),
+    surfaceSubtle = Color(0xFF253668),
     textPrimary = Color(0xFFF1F5F9),
-    textSecondary = Color(0xFF9FB0C7),
-    textMuted = Color(0xFF6B7D96),
-    accentPrimary = Color(0xFF10B981),
-    accentContainer = Color(0xFF064E3B),
-    onAccentContainer = Color(0xFFA7F3D0),
+    textSecondary = Color(0xFFAAB8E0),
+    textMuted = Color(0xFF7F8FBC),
+    accentPrimary = Color(0xFF5B82FF),
+    accentContainer = Color(0xFF2A4396),
+    onAccentContainer = Color(0xFFDCE4FF),
     headerAccent = Color(0xFFE2E8F0),
     severityLow = Color(0xFF34D399),
     severityLowContainer = Color(0xFF064E3B),
@@ -141,6 +141,6 @@ val DarkPothShebaColors = PothShebaColors(
     statusResolvedContainer = Color(0xFF064E3B),
     statusRejected = Color(0xFFF87171),
     statusRejectedContainer = Color(0xFF450A0A),
-    weatherCardBackground = Color(0xFF10192B),
-    weatherCardSubtle = Color(0xFF1A2742)
+    weatherCardBackground = Color(0xFF121D42),
+    weatherCardSubtle = Color(0xFF1F2E5E)
 )

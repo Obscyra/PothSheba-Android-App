@@ -1,6 +1,12 @@
 package com.example.pothsheba.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +81,7 @@ import com.example.pothsheba.data.model.ReportType
 import com.example.pothsheba.data.model.Severity
 import com.example.pothsheba.data.model.WeatherDto
 import com.example.pothsheba.ui.screens.auth.ServerConnectionStatus
-import com.example.pothsheba.ui.theme.CivicSlateEmerald
+import com.example.pothsheba.ui.theme.BrandBlueDeep
 import com.example.pothsheba.ui.theme.PothShebaTheme
 
 @Composable
@@ -108,6 +114,33 @@ fun AlertType.accentColor(): Color {
         AlertType.HAZARD -> c.severityHigh
         AlertType.WEATHER -> c.statusInReview
     }
+}
+
+private val BrandFontFamily = FontFamily(Font(R.font.ubuntu_bold, FontWeight.Bold))
+
+/** Two-tone wordmark shown with the logo: "Poth" + "Sheba" (পথ + সেবা). */
+@Composable
+fun PothShebaWordmark(modifier: Modifier = Modifier) {
+    val colors = PothShebaTheme.colors
+    val name = PothShebaTheme.strings.appName
+    val split = if (name.startsWith("পথ")) "পথ".length else "Poth".length
+    val brandBlue =
+        if (colors.canvasBackground.luminance() < 0.5f) Color(0xFF5B82FF) else Color(0xFF2F54EB)
+
+    Text(
+        text = buildAnnotatedString {
+            append(name.take(split))
+            withStyle(SpanStyle(color = brandBlue)) { append(name.drop(split)) }
+        },
+        style = MaterialTheme.typography.headlineLarge.copy(
+            fontFamily = BrandFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 30.sp,
+            lineHeight = 36.sp
+        ),
+        color = colors.textPrimary,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -305,8 +338,8 @@ fun ServerStatusPill(
             strings.testingConnection
         )
         is ServerConnectionStatus.Connected -> Triple(
-            if (darkSurfaceContext) Color(0xFF065F46) else colors.accentContainer,
-            if (darkSurfaceContext) Color(0xFFA7F3D0) else colors.onAccentContainer,
+            if (darkSurfaceContext) Color(0xFF2A4396) else colors.accentContainer,
+            if (darkSurfaceContext) Color(0xFFDCE4FF) else colors.onAccentContainer,
             strings.serverConnectedMs(status.latencyMs)
         )
         is ServerConnectionStatus.Unreachable -> Triple(
@@ -724,13 +757,13 @@ fun WeatherAdvisoryCard(
                     modifier = Modifier
                         .size(58.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(CivicSlateEmerald),
+                        .background(BrandBlueDeep),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = weatherIcon,
                         contentDescription = conditionText,
-                        tint = Color(0xFF34D399),
+                        tint = Color(0xFF9DB4FF),
                         modifier = Modifier.size(30.dp)
                     )
                 }

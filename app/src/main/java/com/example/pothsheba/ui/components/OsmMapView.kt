@@ -59,7 +59,7 @@ import com.example.pothsheba.ui.theme.SeverityCritical
 import com.example.pothsheba.ui.theme.SeverityHigh
 import com.example.pothsheba.ui.theme.SeverityLow
 import com.example.pothsheba.ui.theme.SeverityMedium
-import com.example.pothsheba.ui.theme.SignalEmerald
+import com.example.pothsheba.ui.theme.BrandBlue
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.events.MapListener
@@ -392,7 +392,7 @@ fun OsmPinPickerMap(
     val pickerDrawable = remember(context) {
         createTeardropPinDrawable(
             context = context,
-            fillColorInt = SignalEmerald.toArgb(),
+            fillColorInt = BrandBlue.toArgb(),
             glyph = PinGlyph.CROSSHAIR,
             isSelected = true
         )

@@ -53,6 +53,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.pothsheba.ui.components.PothShebaLogoMark
+import com.example.pothsheba.ui.components.PothShebaWordmark
 import com.example.pothsheba.ui.components.ServerStatusPill
 import com.example.pothsheba.ui.components.SolidTextField
 import com.example.pothsheba.ui.theme.PothShebaTheme
@@ -131,11 +132,7 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 PothShebaLogoMark(size = 84.dp, cornerRadius = 22.dp)
-                Text(
-                    text = strings.appName,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = colors.textPrimary
-                )
+                PothShebaWordmark()
                 Text(
                     text = strings.taglineDhaka,
                     style = MaterialTheme.typography.bodySmall,
