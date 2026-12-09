@@ -315,6 +315,7 @@ fun PothShebaNavHost(container: AppContainer) {
                     ReportDetailScreen(
                         uiState = detailState,
                         onRetry = detailViewModel::loadDetail,
+                        onRefresh = detailViewModel::refresh,
                         onBack = { nav.popBackStack() }
                     )
                 }

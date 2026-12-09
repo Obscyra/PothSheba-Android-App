@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 
 data class ReportDetailUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val report: ReportDto? = null,
     val errorMessage: String? = null
 )
@@ -33,19 +34,31 @@ class ReportDetailViewModel(
         loadDetail()
     }
 
-    fun loadDetail() {
+    fun loadDetail() = fetch(isRefresh = false)
+
+    /** Pull-to-refresh: the current report stays on screen while the new one loads. */
+    fun refresh() = fetch(isRefresh = true)
+
+    private fun fetch(isRefresh: Boolean) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(isLoading = !isRefresh, isRefreshing = isRefresh, errorMessage = null)
+            }
             when (val res = reportRepository.getReportDetail(reportId)) {
                 is ApiResult.Success -> {
                     _uiState.update {
-                        it.copy(isLoading = false, report = res.data, errorMessage = null)
+                        it.copy(isLoading = false, isRefreshing = false, report = res.data, errorMessage = null)
                     }
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
-                        it.copy(isLoading = false, errorMessage = res.message)
+                        // A failed refresh keeps the report already shown
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            errorMessage = if (it.report == null) res.message else null
+                        )
                     }
                 }
             }

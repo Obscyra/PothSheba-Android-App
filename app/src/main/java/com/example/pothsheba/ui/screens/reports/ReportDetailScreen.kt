@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import java.util.Locale
 fun ReportDetailScreen(
     uiState: ReportDetailUiState,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     onBack: () -> Unit
 ) {
     val colors = PothShebaTheme.colors
@@ -120,311 +122,318 @@ fun ReportDetailScreen(
                 val latestAi = report.aiAssessments.firstOrNull()
                 val parsedAi = latestAi?.parseModelResult()
 
-                Column(
+                PullToRefreshBox(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = onRefresh,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Full-width borderless evidence image block
-                    ReportEvidenceImage(
-                        imageReference = report.media.firstOrNull()?.imageReference,
-                        contentDescription = report.category,
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(240.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                    )
-
-                    // Overview Block
-                    CivicCard {
-                        Column(
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .navigationBarsPadding()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Full-width borderless evidence image block
+                        ReportEvidenceImage(
+                            imageReference = report.media.firstOrNull()?.imageReference,
+                            contentDescription = report.category,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    color = colors.accentContainer,
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text(
-                                        text = report.trackingCode,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = colors.onAccentContainer
-                                    )
-                                }
-                                ReportTypePill(reportType = report.reportType)
-                            }
+                                .height(240.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                        )
 
-                            Text(
-                                text = strings.categoryLabel(report.category),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = colors.textPrimary
-                            )
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                SeverityBadge(severity = report.severity)
-                                StatusBadge(status = report.currentStatus)
-                            }
-
-                            Text(
-                                text = report.description,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.textPrimary
-                            )
-
-                            Surface(
-                                color = colors.surfaceSubtle,
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(colors.accentContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.LocationOn,
-                                            contentDescription = null,
-                                            tint = colors.onAccentContainer,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Column {
-                                        Text(
-                                            text = report.area?.areaName ?: strings.dhakaZone,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = colors.textPrimary
-                                        )
-                                        Text(
-                                            text = String.format(
-                                                Locale.US,
-                                                "%.5f, %.5f • %s",
-                                                report.latitude,
-                                                report.longitude,
-                                                DateUtils.formatDateTime(report.submittedAt, strings.language)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.textSecondary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // AI Assessment Block
-                    if (latestAi != null) {
+                        // Overview Block
                         CivicCard {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(20.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Surface(
+                                        color = colors.accentContainer,
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            text = report.trackingCode,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = colors.onAccentContainer
+                                        )
+                                    }
+                                    ReportTypePill(reportType = report.reportType)
+                                }
+
+                                Text(
+                                    text = strings.categoryLabel(report.category),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = colors.textPrimary
+                                )
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    SeverityBadge(severity = report.severity)
+                                    StatusBadge(status = report.currentStatus)
+                                }
+
+                                Text(
+                                    text = report.description,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = colors.textPrimary
+                                )
+
+                                Surface(
+                                    color = colors.surfaceSubtle,
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
                                     Row(
-                                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .size(38.dp)
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .background(colors.accentContainer),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Rounded.AutoAwesome,
+                                                imageVector = Icons.Rounded.LocationOn,
                                                 contentDescription = null,
                                                 tint = colors.onAccentContainer,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
-                                        Text(
-                                            text = strings.aiVisionAssessment,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = colors.textPrimary
-                                        )
-                                    }
-
-                                    val reviewed = latestAi.reviewedByAdmin
-                                    Surface(
-                                        color = if (reviewed) colors.accentContainer else colors.severityMediumContainer,
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = if (reviewed) Icons.Rounded.Verified else Icons.Rounded.PendingActions,
-                                                contentDescription = null,
-                                                tint = if (reviewed) colors.onAccentContainer else colors.severityMedium,
-                                                modifier = Modifier.size(14.dp)
+                                        Column {
+                                            Text(
+                                                text = report.area?.areaName ?: strings.dhakaZone,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = colors.textPrimary
                                             )
                                             Text(
-                                                text = if (reviewed) strings.adminVerified else strings.aiEstimate,
+                                                text = String.format(
+                                                    Locale.US,
+                                                    "%.5f, %.5f • %s",
+                                                    report.latitude,
+                                                    report.longitude,
+                                                    DateUtils.formatDateTime(report.submittedAt, strings.language)
+                                                ),
                                                 style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (reviewed) colors.onAccentContainer else colors.severityMedium
+                                                color = colors.textSecondary
                                             )
                                         }
                                     }
                                 }
+                            }
+                        }
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                        // AI Assessment Block
+                        if (latestAi != null) {
+                            CivicCard {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
-                                    Column {
-                                        Text(
-                                            text = strings.predictedCategory,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.textSecondary
-                                        )
-                                        Text(
-                                            text = strings.categoryLabel(latestAi.predictedCategory),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = colors.textPrimary
-                                        )
-                                    }
-                                    latestAi.estimatedSeverity?.let { SeverityBadge(severity = it) }
-                                }
-
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    val pct = (latestAi.confidence * 100).toInt().coerceIn(0, 100)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = strings.confidenceScore,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.textSecondary
-                                        )
-                                        Text(
-                                            text = "$pct%",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = colors.accentPrimary
-                                        )
-                                    }
-                                    LinearProgressIndicator(
-                                        progress = { latestAi.confidence.toFloat().coerceIn(0f, 1f) },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(10.dp)
-                                            .clip(RoundedCornerShape(6.dp)),
-                                        color = colors.accentPrimary,
-                                        trackColor = colors.surfaceSubtle
-                                    )
-                                }
+                                        Row(
+                                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(colors.accentContainer),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.AutoAwesome,
+                                                    contentDescription = null,
+                                                    tint = colors.onAccentContainer,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = strings.aiVisionAssessment,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = colors.textPrimary
+                                            )
+                                        }
 
-                                val reasoning = parsedAi?.reasoning
-                                    ?.replace(Regex("""\s*\(Fallback Vision Analyzer[^)]*\)\s*$"""), "")
-                                    ?.trim()
-                                if (!reasoning.isNullOrBlank()) {
-                                    Surface(
-                                        color = colors.surfaceSubtle,
-                                        shape = RoundedCornerShape(14.dp)
-                                    ) {
-                                        Text(
-                                            text = reasoning,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(14.dp),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = colors.textPrimary
-                                        )
+                                        val reviewed = latestAi.reviewedByAdmin
+                                        Surface(
+                                            color = if (reviewed) colors.accentContainer else colors.severityMediumContainer,
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (reviewed) Icons.Rounded.Verified else Icons.Rounded.PendingActions,
+                                                    contentDescription = null,
+                                                    tint = if (reviewed) colors.onAccentContainer else colors.severityMedium,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = if (reviewed) strings.adminVerified else strings.aiEstimate,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (reviewed) colors.onAccentContainer else colors.severityMedium
+                                                )
+                                            }
+                                        }
                                     }
-                                }
 
-                                if (!latestAi.adminOverrideNote.isNullOrBlank()) {
-                                    Surface(
-                                        color = colors.accentContainer,
-                                        shape = RoundedCornerShape(14.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(14.dp),
-                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        Column {
+                                            Text(
+                                                text = strings.predictedCategory,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.textSecondary
+                                            )
+                                            Text(
+                                                text = strings.categoryLabel(latestAi.predictedCategory),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = colors.textPrimary
+                                            )
+                                        }
+                                        latestAi.estimatedSeverity?.let { SeverityBadge(severity = it) }
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        val pct = (latestAi.confidence * 100).toInt().coerceIn(0, 100)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Text(
-                                                text = strings.adminNote,
+                                                text = strings.confidenceScore,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = colors.onAccentContainer
+                                                color = colors.textSecondary
                                             )
                                             Text(
-                                                text = latestAi.adminOverrideNote,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = colors.onAccentContainer
+                                                text = "$pct%",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = colors.accentPrimary
                                             )
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { latestAi.confidence.toFloat().coerceIn(0f, 1f) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(10.dp)
+                                                .clip(RoundedCornerShape(6.dp)),
+                                            color = colors.accentPrimary,
+                                            trackColor = colors.surfaceSubtle
+                                        )
+                                    }
+
+                                    val reasoning = parsedAi?.reasoning
+                                        ?.replace(Regex("""\s*\(Fallback Vision Analyzer[^)]*\)\s*$"""), "")
+                                        ?.trim()
+                                    if (!reasoning.isNullOrBlank()) {
+                                        Surface(
+                                            color = colors.surfaceSubtle,
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) {
+                                            Text(
+                                                text = reasoning,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(14.dp),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.textPrimary
+                                            )
+                                        }
+                                    }
+
+                                    if (!latestAi.adminOverrideNote.isNullOrBlank()) {
+                                        Surface(
+                                            color = colors.accentContainer,
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                Text(
+                                                    text = strings.adminNote,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = colors.onAccentContainer
+                                                )
+                                                Text(
+                                                    text = latestAi.adminOverrideNote,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.onAccentContainer
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // Vertical Status History Timeline Block
-                    val history = report.statusHistory.orEmpty()
-                    if (history.isNotEmpty()) {
-                        CivicCard {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Text(
-                                    text = strings.statusHistoryTimeline,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary
-                                )
-
-                                history.forEachIndexed { index, entry ->
-                                    TimelineStepRow(
-                                        entry = entry,
-                                        isLast = index == history.lastIndex
+                        // Vertical Status History Timeline Block
+                        val history = report.statusHistory.orEmpty()
+                        if (history.isNotEmpty()) {
+                            CivicCard {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(20.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Text(
+                                        text = strings.statusHistoryTimeline,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.textPrimary
                                     )
+
+                                    history.forEachIndexed { index, entry ->
+                                        TimelineStepRow(
+                                            entry = entry,
+                                            isLast = index == history.lastIndex
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
             }
         }
